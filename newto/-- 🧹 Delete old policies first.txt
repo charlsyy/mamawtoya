@@ -1,0 +1,27 @@
+-- 🧹 Delete old policies first
+drop policy if exists "Allow anyone to read listings" on public.items;
+drop policy if exists "Allow logged-in users to insert items" on public.items;
+drop policy if exists "Allow users to update their own items" on public.items;
+drop policy if exists "Allow users to delete their own items" on public.items;
+
+-- ✅ Recreate the fixed policies
+create policy "Allow anyone to read listings"
+on public.items
+for select
+using (true);
+
+create policy "Allow logged-in users to insert items"
+on public.items
+for insert
+with check (auth.uid() = seller_id);
+
+create policy "Allow users to update their own items"
+on public.items
+for update
+using (auth.uid() = seller_id)
+with check (auth.uid() = seller_id);
+
+create policy "Allow users to delete their own items"
+on public.items
+for delete
+using (auth.uid() = seller_id);

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sell - CMU BizConnect</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* (kept same styles) */
+    body { font-family: Arial, sans-serif; background: #f9f9f9; margin: 0; }
+    .header { background: #2c3e50; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+    .navbar ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 20px; }
+    .navbar a { color: white; text-decoration: none; }
+    .navbar a.active { font-weight: bold; }
+    .form-section { max-width: 600px; margin: 30px auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .form-section h2 { margin-bottom: 20px; }
+    .form-section input, .form-section textarea, .form-section select, .form-section button {
+      width: 100%; margin: 10px 0; padding: 12px; border: 1px solid #ccc; border-radius: 8px;
+    }
+    .form-section button { background: #2c3e50; color: white; border: none; cursor: pointer; }
+    .form-section button:hover { background: #34495e; }
+    .my-items { max-width: 900px; margin: 40px auto; }
+    .item-card { background: white; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); padding: 15px; margin: 15px 0; display: flex; gap: 20px; align-items: center; }
+    .item-card img { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; }
+    .item-info { flex: 1; }
+    .item-actions button { margin: 0 5px; padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; }
+    .btn-edit { background: #27ae60; color: white; }
+    .btn-delete { background: #e74c3c; color: white; }
+    .time-place-row { display: flex; gap: 10px; margin-bottom: 10px; }
+    .add-btn { background: #3498db; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+    .add-btn:hover { background: #2980b9; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(5px); }
+    .modal-content { background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%); padding: 30px 35px; border-radius: 20px; width: 90%; max-width: 500px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); animation: fadeIn 0.4s ease-out; border: 1px solid #e0e0e0; }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.8) translateY(-20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .modal-content h3 { text-align: center; margin-bottom: 25px; color: #2c3e50; font-size: 24px; font-weight: 600; }
+    .modal-content input, .modal-content textarea, .modal-content select { width: 100%; margin: 12px 0; padding: 12px 15px; border: 2px solid #ddd; border-radius: 12px; font-size: 16px; transition: border-color 0.3s ease, box-shadow 0.3s ease; }
+    .modal-content input:focus, .modal-content textarea:focus, .modal-content select:focus { border-color: #3498db; box-shadow: 0 0 8px rgba(52, 152, 219, 0.3); outline: none; }
+    .modal-content textarea { resize: vertical; min-height: 80px; }
+    .modal-buttons { display: flex; justify-content: space-between; margin-top: 20px; gap: 10px; }
+    .modal-buttons button { flex: 1; margin: 0; padding: 12px 20px; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 16px; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    #saveEditBtn { background: linear-gradient(135deg, #27ae60 0%, #229954 100%); color: white; }
+    #saveEditBtn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(39, 174, 96, 0.4); }
+    #cancelEditBtn { background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); color: white; }
+    #cancelEditBtn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4); }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a href="main.html" class="logo">CMU BizConnect</a>
+  <nav class="navbar">
+    <ul>
+      <li><a href="main.html">HOME</a></li>
+      <li><a href="buy.html">BUY</a></li>
+      <li><a href="sell.html" class="active">SELL</a></li>
+      <li><a href="messages.html">MESSAGES</a></li>
+      <li><a href="notifications.html">NOTIFICATIONS</a></li>
+      <li><a href="reports.html">REPORTS</a></li>
+    </ul>
+  </nav>
+</header>
+
+<section class="form-section">
+  <h2 id="formTitle">Sell an Item</h2>
+  <form id="sellForm">
+    <input type="text" id="title" placeholder="Item Title" required />
+    <textarea id="description" placeholder="Item Description" required></textarea>
+    <input type="number" id="price" placeholder="Price" required />
+    <input type="file" id="image" accept="image/*" />
+
+    <h3>Available Time & Place</h3>
+    <div id="availabilityContainer">
+      <div class="time-place-row">
+        <select class="timeSelect" required>
+          <option value="">-- Select Time --</option>
+          <option value="7AM">7 AM</option>
+          <option value="8AM">8 AM</option>
+          <option value="9AM">9 AM</option>
+          <option value="10AM">10 AM</option>
+          <option value="11AM">11 AM</option>
+          <option value="12PM">12 PM</option>
+          <option value="1PM">1 PM</option>
+          <option value="2PM">2 PM</option>
+          <option value="3PM">3 PM</option>
+          <option value="4PM">4 PM</option>
+          <option value="5PM">5 PM</option>
+        </select>
+        <select class="placeSelect" required>
+          <option value="">-- Select Place --</option>
+          <option value="CMU Grounds">CMU Grounds</option>
+          <option value="Library Area">Library Area</option>
+          <option value="Canteen">Canteen</option>
+          <option value="Main Gate">Main Gate</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" class="add-btn" id="addMoreBtn">+ Add More</button>
+    <button type="submit">Save Item</button>
+  </form>
+</section>
+
+<section class="my-items">
+  <h2>My Listings</h2>
+  <div id="myItemsContainer"></div>
+</section>
+
+<!-- Modal -->
+<div class="modal" id="editModal">
+  <div class="modal-content">
+    <h3>✏️ Edit Item</h3>
+    <input type="text" id="editTitle" placeholder="Item Title" />
+    <textarea id="editDescription" placeholder="Description"></textarea>
+    <input type="number" id="editPrice" placeholder="Price" />
+    <input type="file" id="editImage" accept="image/*" />
+    <h3>🕒 Available Time & Place</h3>
+    <div id="editAvailabilityContainer"></div>
+    <button type="button" class="add-btn" id="editAddMoreBtn">➕ Add More</button>
+    <div class="modal-buttons">
+      <button id="saveEditBtn">💾 Save</button>
+      <button id="cancelEditBtn">❌ Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBU3YVv4GIGc7aKYURRWvy-QZJEABOeyo0",
+  authDomain: "bizconnect-27acc.firebaseapp.com",
+  projectId: "bizconnect-27acc",
+  storageBucket: "bizconnect-27acc.appspot.com",
+  messagingSenderId: "5592464482",
+  appId: "1:5592464482:web:8a1f371251a534da57a53b"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+const supabase = createClient(
+  "https://duyeajcdalmxtdpzubec.supabase.co",
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR1eWVhamNkYWxteHRkcHp1YmVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk0NzQ1MDksImV4cCI6MjA3NTA1MDUwOX0.2C_WV6xZG06e-_qgYYl-4f_NKptqrAsmeMGEuHzpL9c"
+);
+
+const sellForm = document.getElementById("sellForm");
+const myItemsContainer = document.getElementById("myItemsContainer");
+const addMoreBtn = document.getElementById("addMoreBtn");
+const availabilityContainer = document.getElementById("availabilityContainer");
+const editModal = document.getElementById("editModal");
+const saveEditBtn = document.getElementById("saveEditBtn");
+const cancelEditBtn = document.getElementById("cancelEditBtn");
+const editAddMoreBtn = document.getElementById("editAddMoreBtn");
+const editAvailabilityContainer = document.getElementById("editAvailabilityContainer");
+
+let currentUser = null;
+let editItemId = null;
+
+// Add more availability row
+addMoreBtn.addEventListener("click", () => {
+  const row = createTimePlaceRow();
+  availabilityContainer.appendChild(row);
+});
+editAddMoreBtn.addEventListener("click", () => {
+  const row = createTimePlaceRow();
+  editAvailabilityContainer.appendChild(row);
+});
+
+// User auth check
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    alert("You must log in first!");
+    window.location.href = "login.html";
+  } else {
+    currentUser = user;
+    loadMyItems();
+  }
+});
+
+// Helper to create time/place row
+function createTimePlaceRow() {
+  const row = document.createElement("div");
+  row.classList.add("time-place-row");
+  row.innerHTML = `
+    <select class="timeSelect">
+      <option value="">-- Select Time --</option>
+      <option value="7AM">7 AM</option>
+      <option value="8AM">8 AM</option>
+      <option value="9AM">9 AM</option>
+      <option value="10AM">10 AM</option>
+      <option value="11AM">11 AM</option>
+      <option value="12PM">12 PM</option>
+      <option value="1PM">1 PM</option>
+      <option value="2PM">2 PM</option>
+      <option value="3PM">3 PM</option>
+      <option value="4PM">4 PM</option>
+      <option value="5PM">5 PM</option>
+    </select>
+    <select class="placeSelect">
+      <option value="">-- Select Place --</option>
+      <option value="CMU Grounds">CMU Grounds</option>
+      <option value="Library Area">Library Area</option>
+      <option value="Canteen">Canteen</option>
+      <option value="Main Gate">Main Gate</option>
+    </select>
+  `;
+  return row;
+}
+
+// utility: safely convert stored value to array
+function safeToArray(val) {
+  if (Array.isArray(val)) return val;
+  if (val == null) return [];
+  // if it's already a string that looks like JSON array: '["a","b"]'
+  try {
+    const parsed = JSON.parse(val);
+    if (Array.isArray(parsed)) return parsed;
+  } catch(e){}
+  // fallback: comma-separated string -> array
+  return String(val).split(",").map(x=>x.trim()).filter(Boolean);
+}
+
+// Load user's items
+async function loadMyItems() {
+  myItemsContainer.innerHTML = "<p>Loading...</p>";
+  const { data: items, error } = await supabase
+    .from("items")
+    .select("*")
+    .eq("seller_email", currentUser.email);
+
+  if (error) {
+    console.error("Error loading:", error);
+    myItemsContainer.innerHTML = "<p>Error loading items.</p>";
+    return;
+  }
+
+  if (!items || items.length === 0) {
+    myItemsContainer.innerHTML = "<p>No items listed yet.</p>";
+    return;
+  }
+
+  myItemsContainer.innerHTML = "";
+
+  items.forEach(item => {
+    // use safeToArray everywhere
+    const times = safeToArray(item.available_time);
+    const places = safeToArray(item.available_place);
+
+    const availability = [];
+for (let i = 0; i < Math.max(times.length, places.length); i++) {
+  const rawTime = times[i] || "";
+  const rawPlace = places[i] || "";
+
+  const time = String(rawTime).replace(/[\[\]"]/g, "").toUpperCase();
+  const place = String(rawPlace).replace(/[\[\]"]/g, "").toUpperCase();
+
+  if (time && place) availability.push(`${time} - ${place}`);
+  else if (time) availability.push(time);
+  else if (place) availability.push(place);
+}
+
+
+    const listedOn = item.created_at ? new Date(item.created_at).toLocaleString() : "";
+    const sellerName = currentUser.displayName || currentUser.email.split("@")[0];
+
+    const div = document.createElement("div");
+    div.classList.add("item-card");
+    div.innerHTML = `
+      <img src="${item.image_url || 'https://via.placeholder.com/100'}" />
+      <div class="item-info">
+        <h3>${item.title}</h3>
+        <p>${item.description}</p>
+        <p><strong>₱${item.price}</strong></p>
+        <p><b>Availability:</b> ${availability.length ? availability.join(", ") : "Not specified"}</p>
+        <p><b>Seller:</b> ${sellerName}</p>
+        ${listedOn ? `<p style="font-size:12px;color:#777;">Listed on: ${listedOn}</p>` : ""}
+      </div>
+      <div class="item-actions">
+        <button class="btn-edit" onclick="editItem('${item.id}')">Edit</button>
+        <button class="btn-delete" onclick="deleteItem('${item.id}')">Delete</button>
+      </div>
+    `;
+    myItemsContainer.appendChild(div);
+  });
+}
+
+// Delete item
+window.deleteItem = async function(id) {
+  if (!confirm("Are you sure you want to delete this item?")) return;
+  const { error } = await supabase.from("items").delete().eq("id", id);
+  if (error) { alert("Delete failed: "+error.message); return; }
+  alert("Item deleted!");
+  loadMyItems();
+};
+
+// Edit item
+window.editItem = async function(id) {
+  const { data, error } = await supabase.from("items").select("*").eq("id", id).single();
+  if (error) { alert("Error loading item."); return; }
+  editItemId = id;
+
+  document.getElementById("editTitle").value = data.title || "";
+  document.getElementById("editDescription").value = data.description || "";
+  document.getElementById("editPrice").value = data.price || "";
+
+  editAvailabilityContainer.innerHTML = "";
+  const times = safeToArray(data.available_time);
+  const places = safeToArray(data.available_place);
+  const maxLen = Math.max(times.length, places.length);
+  for (let i=0;i<maxLen;i++){
+    const row = createTimePlaceRow();
+    row.querySelector(".timeSelect").value = times[i]||"";
+    row.querySelector(".placeSelect").value = places[i]||"";
+    editAvailabilityContainer.appendChild(row);
+  }
+
+  editModal.style.display = "flex";
+};
+
+// Cancel edit
+cancelEditBtn.onclick = () => editModal.style.display = "none";
+window.onclick = (e) => { if(e.target===editModal) editModal.style.display="none"; };
+
+// Save edited item
+saveEditBtn.onclick = async ()=>{
+  const title = document.getElementById("editTitle").value.trim();
+  const description = document.getElementById("editDescription").value.trim();
+  const price = parseFloat(document.getElementById("editPrice").value);
+  const imageFile = document.getElementById("editImage").files[0];
+
+  const times = Array.from(editAvailabilityContainer.querySelectorAll(".timeSelect")).map(e=>e.value).filter(Boolean);
+  const places = Array.from(editAvailabilityContainer.querySelectorAll(".placeSelect")).map(e=>e.value).filter(Boolean);
+
+  if(!title || !description || isNaN(price)) { alert("Fill all fields"); return; }
+
+  try{
+    let imageUrl = null;
+    if(imageFile){
+      const fileName = `${currentUser.uid}_${Date.now()}_${imageFile.name}`;
+      const { error: uploadError } = await supabase.storage.from("images").upload(fileName,imageFile);
+      if(uploadError) throw uploadError;
+      const { data: publicUrl } = supabase.storage.from("images").getPublicUrl(fileName);
+      imageUrl = publicUrl.publicUrl;
+    } else {
+      const { data: existing } = await supabase.from("items").select("image_url").eq("id", editItemId).single();
+      imageUrl = existing?.image_url || null;
+    }
+
+    // update using arrays (Supabase will accept arrays for text[] columns)
+    const { error } = await supabase.from("items").update({
+      title, description, price,
+      available_time: times,
+      available_place: places,
+      image_url: imageUrl
+    }).eq("id", editItemId);
+    if(error) throw error;
+
+    alert("Item updated!");
+    editModal.style.display="none";
+    loadMyItems();
+  } catch(err){ alert("Update failed: "+err.message); }
+};
+
+// Save new item
+sellForm.addEventListener("submit", async e=>{
+  e.preventDefault();
+  const title=document.getElementById("title").value.trim();
+  const description=document.getElementById("description").value.trim();
+  const price=parseFloat(document.getElementById("price").value);
+  const imageFile=document.getElementById("image").files[0];
+  const times=Array.from(document.querySelectorAll(".timeSelect")).map(e=>e.value).filter(Boolean);
+  const places=Array.from(document.querySelectorAll(".placeSelect")).map(e=>e.value).filter(Boolean);
+  if(!title||!description||isNaN(price)) return alert("Fill all fields");
+
+  try{
+    let imageUrl=null;
+    if(imageFile){
+      const fileName=`${currentUser.uid}_${Date.now()}_${imageFile.name}`;
+      const { error: uploadError }=await supabase.storage.from("images").upload(fileName,imageFile);
+      if(uploadError) throw uploadError;
+      const { data: publicUrl }=supabase.storage.from("images").getPublicUrl(fileName);
+      imageUrl=publicUrl.publicUrl;
+    }
+
+    // Insert arrays. If your column is text[] this stores correctly.
+    // If your column is text and you still see JSON strings, we still parse them safely on read.
+    const { error } = await supabase.from("items").insert([{
+      title, description, price, image_url:imageUrl,
+      available_time: times, available_place: places,
+      seller_email: currentUser.email, seller_id: currentUser.uid,
+      created_at:new Date().toISOString()
+    }]);
+    if(error) throw error;
+
+    alert("Item saved!");
+    sellForm.reset();
+    // reset availability to a single blank row
+    availabilityContainer.innerHTML = '<div class="time-place-row">'+createTimePlaceRow().innerHTML+'</div>';
+    loadMyItems();
+  }catch(err){ alert("Save failed: "+err.message); }
+});
+</script>
+</body>
+</html>

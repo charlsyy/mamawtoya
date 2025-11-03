@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BizConnect Login</title>
+  <link rel="stylesheet" href="login.css" />
+</head>
+<body>
+  <div class="container" id="container">
+    <div class="form-container sign-up-container">
+      <form id="signup_form">
+        <h1>Create Account</h1>
+        <input type="text" id="signup_name" placeholder="Full Name" required />
+        <input type="number" id="signup_studentnum" placeholder="Student Number" required />
+        <input type="password" id="signup_password" placeholder="Password" required />
+        <button type="submit">Sign Up</button>
+      </form>
+    </div>
+
+    <div class="form-container sign-in-container">
+      <form id="login_form">
+        <h1>Sign in</h1>
+        <input type="number" id="login_studentnum" placeholder="Student Number" required />
+        <input type="password" id="login_password" placeholder="Password" required />
+        <button type="submit">Sign In</button>
+      </form>
+    </div>
+
+    <div class="overlay-container">
+      <div class="overlay">
+        <div class="overlay-panel overlay-left">
+          <h1>Welcome Back!</h1>
+          <p>To stay connected, please login with your student number</p>
+          <button class="ghost" id="signIn">Sign In</button>
+        </div>
+        <div class="overlay-panel overlay-right">
+          <h1>Hello, Student!</h1>
+          <p>Enter your student number and password to sign up</p>
+          <button class="ghost" id="signUp">Sign Up</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBU3YVv4GIGc7aKYURRWvy-QZJEABOeyo0",
+      authDomain: "bizconnect-27acc.firebaseapp.com",
+      databaseURL: "https://bizconnect-27acc-default-rtdb.firebaseio.com",
+      projectId: "bizconnect-27acc",
+      storageBucket: "bizconnect-27acc.appspot.com",
+      messagingSenderId: "5592464482",
+      appId: "1:5592464482:web:8a1f371251a534da57a53b",
+      measurementId: "G-5HZCGQ96YY"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    // Validate student number range
+    function isValidStudentNumber(num) {
+      const n = parseInt(num);
+      return n >= 20000000 && n <= 29999999;
+    }
+
+    // SIGN UP
+    document.getElementById("signup_form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("signup_name").value.trim();
+      const studentnum = document.getElementById("signup_studentnum").value.trim();
+      const password = document.getElementById("signup_password").value;
+
+      if (!isValidStudentNumber(studentnum)) {
+        alert("Invalid student number! Must be between 20000000 and 29999999.");
+        return;
+      }
+
+      const email = studentnum + "@gmail.com";
+
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        await updateProfile(user, { displayName: name });
+        await set(ref(db, "users/" + user.uid), {
+          uid: user.uid,
+          name: name,
+          studentNumber: studentnum,
+          email: email,
+          createdAt: Date.now()
+        });
+
+        alert("Account created successfully!");
+        localStorage.setItem("userName", name);
+        window.location.href = "main.html";
+      } catch (err) {
+        alert("Sign Up failed: " + err.message);
+      }
+    });
+
+    // LOGIN
+    document.getElementById("login_form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const studentnum = document.getElementById("login_studentnum").value.trim();
+      const password = document.getElementById("login_password").value;
+
+      if (!isValidStudentNumber(studentnum)) {
+        alert("Invalid student number! Must be between 20000000 and 29999999.");
+        return;
+      }
+
+      const email = studentnum + "@gmail.com";
+
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const snapshot = await get(ref(db, "users/" + userCredential.user.uid));
+
+if (snapshot.exists()) {
+  const userData = snapshot.val();
+  if (userData.banned) {
+    alert("Your account has been temporarily banned. Please contact admin.");
+    return;
+  }
+
+  const name = userData.name;
+  localStorage.setItem("userName", name);
+  alert("Welcome, " + name + "!");
+} else {
+  alert("No account data found.");
+  return;
+}
+
+
+        window.location.href = "main.html";
+      } catch (err) {
+        alert("Login failed: " + err.message);
+      }
+    });
+
+    // FORM TOGGLE
+    const signUpButton = document.getElementById("signUp");
+    const signInButton = document.getElementById("signIn");
+    const container = document.getElementById("container");
+
+    signUpButton.addEventListener("click", () => container.classList.add("right-panel-active"));
+    signInButton.addEventListener("click", () => container.classList.remove("right-panel-active"));
+  </script>
+</body>
+</html>

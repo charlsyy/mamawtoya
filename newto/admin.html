@@ -1,0 +1,579 @@
+<!-- admin.html — fixed: ban, notify, delete user -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Dashboard - CMU BizConnect</title>
+  <link rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"/>
+
+  <style>
+    :root {
+      --primary:#2c3e50; --accent:#f1c40f; --muted:#666;
+      --danger:#e74c3c; --warn:#e67e22; --info:#3498db;
+      --card-radius:12px;
+    }
+    body {
+      font-family:"Segoe UI",Arial,sans-serif;
+      margin:0; background:#f4f6f8; color:#222;
+    }
+    header {
+      background:var(--primary); color:#fff; padding:14px 20px;
+      display:flex; align-items:center; justify-content:space-between;
+      box-shadow:0 3px 10px rgba(0,0,0,0.08);
+    }
+    header h2{margin:0;font-weight:600}
+    header a{color:#fff;text-decoration:none;font-weight:500}
+
+    .wrap{max-width:1280px;margin:18px auto;padding:12px}
+    .card{
+      background:#fff;border-radius:var(--card-radius);
+      padding:16px;box-shadow:0 6px 20px rgba(0,0,0,0.06);
+      margin-bottom:16px;
+    }
+    .stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+    .stat-box{
+      background:var(--primary);color:#fff;padding:12px;border-radius:10px;
+      min-width:160px;text-align:center;
+    }
+    .stat-box .num{font-weight:700;font-size:20px;margin-top:6px;}
+    .controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px}
+    .search{
+      padding:8px 12px;border-radius:8px;border:1px solid #ddd;
+      min-width:260px;outline:none;font-size:14px
+    }
+    .btn{
+      padding:8px 12px;border-radius:8px;cursor:pointer;border:none;font-size:13px;color:#fff
+    }
+    .btn.primary{background:var(--primary)}
+    .btn.accent{background:var(--accent);color:#222;font-weight:700}
+    .btn.info{background:var(--info)}
+    .btn.warn{background:var(--warn)}
+    .btn.danger{background:var(--danger)}
+
+    table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+    th,td{padding:10px;border-bottom:1px solid #eee;text-align:left;vertical-align:middle}
+    th{background:#fafafa;color:#444;font-weight:600}
+    .item-img{width:100px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #eee}
+    .muted{color:var(--muted);font-size:13px}
+
+    .modal-backdrop{
+      position:fixed;inset:0;background:rgba(0,0,0,0.45);
+      display:flex;align-items:center;justify-content:center;z-index:9999
+    }
+    .modal{
+      width:820px;max-width:95%;background:#fff;border-radius:12px;padding:18px;
+      box-shadow:0 12px 40px rgba(0,0,0,0.25)
+    }
+    .modal img{width:320px;max-width:40%;height:220px;object-fit:cover;border-radius:8px;}
+    .modal .row{display:flex;gap:12px;align-items:flex-start}
+    .modal .col{flex:1}
+    .form-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+    label{font-weight:600;margin-right:8px;}
+    input[type="number"],input[type="email"],input[type="password"],textarea{
+      padding:8px;border-radius:6px;border:1px solid #ddd;font-size:14px;
+    }
+    input[type="number"]{width:100px;}textarea{width:100%;min-height:100px;resize:vertical;}
+    .signin-box{
+      max-width:420px;margin:18px auto;background:#fff;padding:16px;border-radius:10px;
+      box-shadow:0 6px 20px rgba(0,0,0,0.06);text-align:center;
+    }
+    .small{font-size:13px;color:var(--muted)}
+    @media(max-width:900px){
+      .modal .row{flex-direction:column}
+      .modal img{max-width:100%;height:auto}
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h2>Admin Dashboard</h2>
+    <div>
+      <a href="main.html"><i class="fas fa-home"></i> Back to Site</a>
+      <button id="signOutBtn" class="btn primary" style="margin-left:12px;display:none">Sign out</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="adminSignedOutNotice" class="signin-box" style="display:none;">
+      <h3>Admin sign-in required</h3>
+      <p class="small">Sign in with an admin account to manage bans or send notifications.</p>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;">
+        <input id="adminEmail" type="email" placeholder="admin email" />
+        <input id="adminPassword" type="password" placeholder="password" />
+        <button id="adminSignInBtn" class="btn primary">Sign in</button>
+      </div>
+    </div>
+
+    <div id="adminMain" style="display:none">
+      <div class="card">
+        <div class="stats">
+          <div class="stat-box"><div class="small">Total Users</div><div id="totalUsers" class="num">—</div></div>
+          <div class="stat-box"><div class="small">Total Items</div><div id="totalItems" class="num">—</div></div>
+          <div class="stat-box"><div class="small">Total Orders</div><div id="totalOrders" class="num">—</div></div>
+        </div>
+
+        <div class="controls">
+          <input id="globalSearch" class="search" placeholder="Search title / seller email / owner name..." />
+          <button id="refreshBtn" class="btn primary"><i class="fas fa-sync"></i> Refresh</button>
+          <button id="exportBtn" class="btn accent"><i class="fas fa-download"></i> Export CSV</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><i class="fas fa-users"></i> Users</h3>
+        <div class="muted">Manage registered users from Firebase (ban/unban & send notifications). Delete users permanently if needed.</div>
+        <table id="usersTable">
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Joined</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3><i class="fas fa-box"></i> Items (Supabase)</h3>
+        <table id="itemsTable">
+          <thead>
+            <tr><th>Image</th><th>Title & Description</th><th>Seller</th><th>Price</th><th>Date</th><th>Actions</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div id="modalRoot" style="display:none;"></div>
+
+<script type="module">
+/* -----------------------------
+   Firebase & Supabase Setup
+------------------------------*/
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut as firebaseSignOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getDatabase,
+  ref as dbRef,
+  get,
+  set,
+  update,
+  push,
+  remove
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBU3YVv4GIGc7aKYURRWvy-QZJEABOeyo0",
+  authDomain: "bizconnect-27acc.firebaseapp.com",
+  databaseURL: "https://bizconnect-27acc-default-rtdb.firebaseio.com",
+  projectId: "bizconnect-27acc",
+  storageBucket: "bizconnect-27acc.appspot.com",
+  messagingSenderId: "5592464482",
+  appId: "1:5592464482:web:8a1f371251a534da57a53b",
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+// Supabase config you already had — items are fine
+const SUPABASE_URL = "https://duyeajcdalmxtdpzubec.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR1eWVhamNkYWxteHRkcHp1YmVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk0NzQ1MDksImV4cCI6MjA3NTA1MDUwOX0.2C_WV6xZG06e-_qgYYl-4f_NKptqrAsmeMGEuHzpL9c"; // keep yours
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* -----------------------------
+   Element refs
+------------------------------*/
+const adminSignedOutNotice = document.getElementById("adminSignedOutNotice");
+const adminMain = document.getElementById("adminMain");
+const adminSignInBtn = document.getElementById("adminSignInBtn");
+const adminEmail = document.getElementById("adminEmail");
+const adminPassword = document.getElementById("adminPassword");
+const signOutBtn = document.getElementById("signOutBtn");
+const totalUsersEl = document.getElementById("totalUsers");
+const totalItemsEl = document.getElementById("totalItems");
+const totalOrdersEl = document.getElementById("totalOrders");
+const usersTableBody = document.querySelector("#usersTable tbody");
+const itemsTableBody = document.querySelector("#itemsTable tbody");
+const globalSearch = document.getElementById("globalSearch");
+const refreshBtn = document.getElementById("refreshBtn");
+const exportBtn = document.getElementById("exportBtn");
+const modalRoot = document.getElementById("modalRoot");
+
+let ALL_USERS = [];
+let ALL_ITEMS = [];
+
+/* -----------------------------
+   Helpers
+------------------------------*/
+function escapeHtml(s){ if(s==null) return ''; return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escapeJS(s){ if(s==null) return ''; return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'\\"').replace(/\n/g,'\\n'); }
+
+/* -----------------------------
+   Auth / Admin sign-in UI
+------------------------------*/
+adminSignInBtn.addEventListener("click", async () => {
+  const e = adminEmail.value.trim(), p = adminPassword.value;
+  if(!e || !p) return alert("Enter admin email & password");
+  try {
+    await signInWithEmailAndPassword(auth, e, p);
+  } catch(err) {
+    console.error(err);
+    alert("Sign-in failed.");
+  }
+});
+
+signOutBtn.addEventListener("click", async () => {
+  await firebaseSignOut(auth);
+});
+
+// show/hide admin sign UI based on auth state
+onAuthStateChanged(auth, (user) => {
+  if(user){
+    adminSignedOutNotice.style.display = "none";
+    adminMain.style.display = "block";
+    signOutBtn.style.display = "inline-block";
+    loadAll();
+  } else {
+    // you can still view items even without admin login (if desired)
+    // But moderation actions require admin sign-in. Keep page visible.
+    adminSignedOutNotice.style.display = "block";
+    adminMain.style.display = "block";
+    signOutBtn.style.display = "none";
+    loadAll();
+  }
+});
+
+/* -----------------------------
+   Load data
+------------------------------*/
+refreshBtn.addEventListener('click', loadAll);
+globalSearch.addEventListener('input', renderItems);
+exportBtn.addEventListener('click', exportCSV);
+
+async function loadAll(){
+  // Users from Firebase
+  try{
+    const usersSnap = await get(dbRef(db,'users'));
+    const usersObj = usersSnap.exists() ? usersSnap.val() : {};
+    ALL_USERS = Object.entries(usersObj || {}).map(([uid,val])=>({ uid, ...(val||{}) }));
+    totalUsersEl.textContent = ALL_USERS.length;
+    renderUsers();
+  }catch(e){
+    console.error("load users error", e);
+    ALL_USERS = [];
+    renderUsers();
+  }
+
+  // Items from Supabase (you said this part works)
+  try{
+    const { data: itemsData, error } = await supabase.from('items').select('*').order('created_at',{ascending:false});
+    if(error) { console.error("supabase items error", error); ALL_ITEMS = []; }
+    else ALL_ITEMS = itemsData || [];
+    totalItemsEl.textContent = ALL_ITEMS.length;
+    renderItems();
+  }catch(e){
+    console.error("supabase fetch error", e);
+    ALL_ITEMS = [];
+    renderItems();
+  }
+
+  // orders (if present)
+  try{
+    const ordersSnap = await get(dbRef(db,'orders'));
+    const ordersObj = ordersSnap.exists() ? ordersSnap.val() : {};
+    const ordersArr = Object.entries(ordersObj || {}).map(([id,val])=>({id, ...(val||{})}));
+    totalOrdersEl.textContent = ordersArr.length;
+  }catch(e){
+    totalOrdersEl.textContent = 0;
+  }
+}
+
+/* -----------------------------
+   Render Users
+------------------------------*/
+function renderUsers(){
+  usersTableBody.innerHTML = (ALL_USERS.length ? ALL_USERS.map(u=>{
+    const joined = u.createdAt ? new Date(Number(u.createdAt)).toLocaleDateString() : '—';
+    const status = u.banned ? `<span style="color:red;font-weight:700">BANNED (${escapeHtml(u.banType||'')})</span>` : `<span style="color:green">Active</span>`;
+    return `<tr>
+      <td>${escapeHtml(u.name||'—')}</td>
+      <td>${escapeHtml(u.email||'—')}</td>
+      <td>${joined}</td>
+      <td>${status}</td>
+      <td>
+        <button class="btn info" onclick="openNotifyDialog('${escapeJS(u.uid)}','${escapeJS(u.name||'')}')"><i class="fas fa-bell"></i> Notify</button>
+        <button class="btn ${u.banned ? 'primary' : 'warn'}" onclick="openBanDialog('${escapeJS(u.uid)}','${escapeJS(u.name||'')}')">
+          <i class="fas fa-user-slash"></i> ${u.banned ? 'Manage Ban' : 'Ban / Restrict'}
+        </button>
+        <button class="btn danger" onclick="deleteUser('${escapeJS(u.uid)}')"><i class="fas fa-trash"></i> Delete</button>
+      </td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="5" class="muted">No users found.</td></tr>`);
+}
+
+/* -----------------------------
+   Ban dialog / actions
+------------------------------*/
+window.openBanDialog = function(uid, name){
+  modalRoot.innerHTML = `
+  <div class="modal-backdrop" id="banBackdrop">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Manage Ban — ${escapeHtml(name||uid)}</h3>
+        <button class="btn primary" onclick="closeModal()">Close</button>
+      </div>
+      <div style="margin-top:12px">
+        <div class="muted">Choose type & duration.</div>
+        <div class="form-row" style="margin-top:12px;align-items:center">
+          <label>Type:</label>
+          <select id="banTypeSelect">
+            <option value="temporary">Temporary</option>
+            <option value="permanent">Permanent</option>
+          </select>
+        </div>
+        <div id="durationRow" class="form-row" style="margin-top:8px">
+          <label>Length:</label>
+          <input id="banLength" type="number" min="1" value="1"/>
+          <select id="banUnit">
+            <option value="hours">Hours</option>
+            <option value="days">Days</option>
+          </select>
+        </div>
+        <div style="margin-top:12px">
+          <button class="btn warn" id="applyBanBtn">Apply Ban</button>
+          <button class="btn primary" id="unbanBtn">Unban</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  modalRoot.style.display = 'block';
+  document.getElementById('banBackdrop').addEventListener('click', e=>{ if(e.target.id==='banBackdrop') closeModal(); });
+  const sel = document.getElementById('banTypeSelect');
+  const row = document.getElementById('durationRow');
+  function toggle(){ row.style.display = sel.value === 'temporary' ? 'flex' : 'none'; }
+  sel.addEventListener('change', toggle);
+  toggle();
+  document.getElementById('applyBanBtn').onclick = async ()=>{
+    const type = document.getElementById('banTypeSelect').value;
+    const len = Number(document.getElementById('banLength').value) || 1;
+    const unit = document.getElementById('banUnit').value;
+    await applyBan(uid, type, len, unit);
+    closeModal();
+  };
+  document.getElementById('unbanBtn').onclick = async ()=>{
+    await removeBan(uid);
+    closeModal();
+  };
+};
+
+async function applyBan(uid, type, len, unit){
+  try{
+    let bannedUntil = null;
+    if(type === 'temporary'){
+      const ms = unit === 'hours' ? len * 3600 * 1000 : len * 86400000;
+      bannedUntil = Date.now() + ms;
+    } else {
+      bannedUntil = null; // permanent -> no expiry
+    }
+    const updates = {
+      banned: true,
+      banType: type,
+      bannedAt: Date.now(),
+      bannedUntil: bannedUntil
+    };
+    await update(dbRef(db, `users/${uid}`), updates);
+    // update local cache
+    const u = ALL_USERS.find(x=>x.uid===uid);
+    if(u) Object.assign(u, updates);
+    renderUsers();
+    alert("Ban applied.");
+  }catch(e){
+    console.error("applyBan err", e);
+    alert("Failed to apply ban.");
+  }
+}
+
+async function removeBan(uid){
+  try{
+    const updates = {
+      banned: false,
+      banType: null,
+      bannedAt: null,
+      bannedUntil: null
+    };
+    await update(dbRef(db, `users/${uid}`), updates);
+    const u = ALL_USERS.find(x=>x.uid===uid);
+    if(u) Object.assign(u, updates);
+    renderUsers();
+    alert("User unbanned.");
+  }catch(e){
+    console.error("removeBan err", e);
+    alert("Failed to unban.");
+  }
+}
+
+/* -----------------------------
+   Notifications
+------------------------------*/
+window.openNotifyDialog = function(uid, name){
+  modalRoot.innerHTML = `
+  <div class="modal-backdrop" id="notifBackdrop">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Send Notification — ${escapeHtml(name||uid)}</h3>
+        <button class="btn primary" onclick="closeModal()">Close</button>
+      </div>
+      <div style="margin-top:12px">
+        <textarea id="notifMessage" placeholder="Type your message..." style="width:100%;min-height:100px;"></textarea>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn info" id="sendNotifBtn">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  modalRoot.style.display = 'block';
+  document.getElementById('notifBackdrop').addEventListener('click', e=>{ if(e.target.id==='notifBackdrop') closeModal(); });
+  document.getElementById('sendNotifBtn').onclick = async ()=>{
+    
+    const msg = document.getElementById('notifMessage').value.trim();
+if(!msg) return alert("Enter message");
+try {
+  // push to notifications/{uid}/{pushId}
+  const pushRef = push(dbRef(db, `notifications/${uid}`));
+  await set(pushRef, { 
+    message: msg, 
+    createdAt: Date.now(), 
+    read: false, 
+    fromAdmin: true   // 👈 ADD THIS LINE HERE
+  });
+
+  // also push to users/{uid}/notifications (keeps both locations)
+  const pushRef2 = push(dbRef(db, `users/${uid}/notifications`));
+  await set(pushRef2, { 
+    message: msg, 
+    createdAt: Date.now(), 
+    read: false, 
+    fromAdmin: true   // 👈 ADD THIS LINE HERE TOO
+  });
+
+  alert("Notification sent.");
+  closeModal();
+} catch(e) {
+  console.error("send notif err", e);
+  alert("Failed to send notification.");
+}
+
+  };
+};
+
+/* -----------------------------
+   Close Modal
+------------------------------*/
+window.closeModal = function(){ modalRoot.style.display = 'none'; modalRoot.innerHTML = ''; };
+
+/* -----------------------------
+   Render Items (Supabase results already loaded)
+------------------------------*/
+function renderItems(){
+  const q = globalSearch.value.trim().toLowerCase();
+  const rows = (ALL_ITEMS||[]).filter(i=>{
+    if(!i) return false;
+    if(!q) return true;
+    return (String(i.title||'')+String(i.description||'')+String(i.owner_name||i.owner||'')).toLowerCase().includes(q);
+  }).map(i=>{
+    const img = i.image_url || i.image || '';
+    const ownerLabel = i.owner_name || i.owner || i.seller_email || '—';
+    const created = i.created_at ? new Date(i.created_at).toLocaleDateString() : '—';
+    return `<tr>
+      <td><img class="item-img" src="${escapeHtml(img)}" onerror="this.src='https://via.placeholder.com/100x70?text=No+Image'"/></td>
+      <td><b>${escapeHtml(i.title||'—')}</b><div class="muted">${escapeHtml((i.description||'').slice(0,120))}</div></td>
+      <td>${escapeHtml(ownerLabel)}</td>
+      <td>${escapeHtml(i.price != null ? i.price : '—')}</td>
+      <td>${created}</td>
+      <td><button class="btn danger" onclick="deleteItem('${escapeJS(i.id)}')"><i class="fas fa-trash"></i></button></td>
+    </tr>`;
+  }).join('');
+  itemsTableBody.innerHTML = rows || `<tr><td colspan="6" class="muted">No items found.</td></tr>`;
+}
+
+/* -----------------------------
+   Delete Item (Supabase)
+------------------------------*/
+window.deleteItem = async function(id){
+  if(!confirm("Delete this item?")) return;
+  try{
+    const { error } = await supabase.from('items').delete().eq('id', id);
+    if(error) throw error;
+    ALL_ITEMS = ALL_ITEMS.filter(i => String(i.id) !== String(id));
+    totalItemsEl.textContent = ALL_ITEMS.length;
+    renderItems();
+    alert("Item deleted.");
+  }catch(e){
+    console.error("deleteItem err", e);
+    alert("Failed to delete item.");
+  }
+};
+
+
+/* -----------------------------
+   Delete User (remove users and their notifications)
+------------------------------*/
+window.deleteUser = async function(uid) {
+  if (!confirm("Are you sure you want to permanently delete this user?")) return;
+
+  try {
+    // Remove user from Firebase
+    await remove(dbRef(db, "users/" + uid));
+
+    // Optionally remove their notifications
+    await remove(dbRef(db, "notifications/" + uid));
+
+    // Update local cache
+    ALL_USERS = ALL_USERS.filter(u => u.uid !== uid);
+    totalUsersEl.textContent = ALL_USERS.length;
+    renderUsers();
+
+    alert("User deleted successfully.");
+  } catch (err) {
+    console.error("deleteUser error:", err);
+    alert("Failed to delete user: " + err.message);
+  }
+};
+
+
+
+
+/* -----------------------------
+   Export CSV (users)
+------------------------------*/
+function exportCSV(){
+  const headers = ["Name","Email","Joined","Status"];
+  const rows = ALL_USERS.map(u => [
+    u.name || '',
+    u.email || '',
+    u.createdAt ? new Date(Number(u.createdAt)).toLocaleDateString() : '',
+    u.banned ? 'BANNED' : 'Active'
+  ]);
+  const csv = [headers.join(','), ...rows.map(r => r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','))].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `users_${Date.now()}.csv`; a.click(); URL.revokeObjectURL(url);
+}
+
+/* -----------------------------
+   Initial load (triggered by auth state)
+------------------------------*/
+// handled by onAuthStateChanged above; also call loadAll once to populate for non-signed admins
+loadAll();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CMU BizConnect</title>
+    <link rel="shortcut icon" type="images" href="images/logo.jpg" />
+
+    <!-- Font Awesome -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
+    />
+
+    <link rel="stylesheet" href="style.css" />
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        background: #f5f6fa;
+      }
+
+      .header {
+        background: #2c3e50;
+        color: white;
+        padding: 15px 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .header .logo {
+        color: white;
+        font-weight: bold;
+        text-decoration: none;
+        font-size: 18px;
+      }
+
+      .navbar {
+        display: flex;
+        align-items: center;
+      }
+
+      .navbar ul {
+        list-style: none;
+        display: flex;
+        gap: 20px;
+        margin: 0;
+        padding: 0;
+      }
+
+      .navbar a {
+        color: white;
+        text-decoration: none;
+        font-size: 16px;
+        transition: 0.3s;
+      }
+
+      .navbar a:hover {
+        color: #f1c40f;
+      }
+
+      .navbar a.active {
+        color: #f1c40f;
+      }
+
+      .profile-link {
+        margin-left: 30px;
+        color: white;
+        text-decoration: none;
+        font-size: 16px;
+        cursor: pointer;
+        transition: 0.3s;
+      }
+
+      .profile-link:hover {
+        color: #f1c40f;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header class="header">
+      <a href="main.html" class="logo">
+        <i class="fas fa-briefcase"></i> CMU BizConnect
+      </a>
+
+      <div id="menu-btn" class="fas fa-bars"></div>
+
+      <nav class="navbar">
+        <ul>
+          <li><a href="main.html" class="active">HOME</a></li>
+          <li><a href="buy.html">BUY</a></li>
+          <li><a href="sell.html">SELL</a></li>
+          <li><a href="messages.html">MESSAGES</a></li>
+          <li><a href="notifications.html">NOTIFICATIONS</a></li>
+          <li><a href="reports.html">REPORTS</a></li>
+        </ul>
+        <a href="profile.html" id="profileLink" class="profile-link">
+          <i class="fas fa-user-circle"></i> PROFILE
+        </a>
+      </nav>
+    </header>
+
+    <section class="home">
+      <div class="image">
+        <img src="cmu.jpg" alt="CMU BizConnect" />
+      </div>
+
+      <div class="content">
+        <h3>Welcome to CMU BizConnect</h3>
+        <p>
+          BizConnect is an innovative platform built for CMU students who dream
+          of starting their own business. Here, aspiring entrepreneurs can buy
+          and sell products, showcase their creativity, and connect with fellow
+          students who share the same passion for business.
+        </p>
+      </div>
+    </section>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+      import {
+        getAuth,
+        onAuthStateChanged,
+      } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+      import {
+        getDatabase,
+        ref,
+        get,
+      } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+      // 🔹 Firebase Configuration
+      const firebaseConfig = {
+        apiKey: "AIzaSyBU3YVv4GIGc7aKYURRWvy-QZJEABOeyo0",
+        authDomain: "bizconnect-27acc.firebaseapp.com",
+        databaseURL: "https://bizconnect-27acc-default-rtdb.firebaseio.com",
+        projectId: "bizconnect-27acc",
+        storageBucket: "bizconnect-27acc.appspot.com",
+        messagingSenderId: "5592464482",
+        appId: "1:5592464482:web:8a1f371251a534da57a53b",
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getDatabase(app);
+
+      const userNameDisplay = document.getElementById("userName");
+
+      // 🔹 Detect logged-in user
+      onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          try {
+            const userRef = ref(db, "users/" + user.uid);
+            const snapshot = await get(userRef);
+
+            if (snapshot.exists()) {
+              const data = snapshot.val();
+              userNameDisplay.textContent = data.name || user.email;
+            } else {
+              userNameDisplay.textContent = user.email;
+            }
+          } catch (error) {
+            console.error("Error:", error);
+            userNameDisplay.textContent = "Error loading name.";
+          }
+        } else {
+          window.location.href = "login.html";
+        }
+      });
+    </script>
+  </body>
+</html>

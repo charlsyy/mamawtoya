@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications - CMU BizConnect</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <style>
+    body { font-family: Arial, sans-serif; background: #f9f9f9; margin: 0; }
+    .header { background: #2c3e50; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+    .navbar ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 20px; }
+    .navbar a { color: white; text-decoration: none; }
+    .navbar a.active { font-weight: bold; }
+
+    .container { max-width: 800px; margin: 40px auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .notif-card { border-bottom: 1px solid #ddd; padding: 15px 0; transition: background 0.3s, opacity 0.3s; border-radius: 8px; margin-bottom: 8px; }
+    .notif-card:last-child { border-bottom: none; }
+    .notif-card h3 { margin: 0; color: #2c3e50; display:flex; align-items:center; gap:6px; }
+    .notif-card p { margin: 4px 0; color: #555; }
+    .notif-card button {
+      background: #2c3e50; color: white; border: none;
+      border-radius: 6px; padding: 6px 12px; cursor: pointer; margin-right: 5px;
+    }
+    .notif-card button.delete { background: #c0392b; }
+    .notif-card.done { opacity: 0.6; background: #f1f1f1; }
+    .notif-card.done h3 { color: #888; }
+    .notif-card.done p { color: #777; }
+    .notif-card.important { background: #fff8d9; border-left: 5px solid #f1c40f; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <a href="main.html" class="logo"><i class="fas fa-briefcase"></i> CMU BizConnect</a>
+    <nav class="navbar">
+      <ul>
+        <li><a href="main.html">HOME</a></li>
+        <li><a href="buy.html">BUY</a></li>
+        <li><a href="sell.html">SELL</a></li>
+        <li><a href="messages.html">MESSAGES</a></li>
+        <li><a href="notifications.html" class="active">NOTIFICATIONS</a></li>
+        <li><a href="reports.html">REPORTS</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <section class="container">
+    <h2>Notifications</h2>
+    <div id="notifContainer">Loading notifications...</div>
+  </section>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getDatabase, ref, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBU3YVv4GIGc7aKYURRWvy-QZJEABOeyo0",
+      authDomain: "bizconnect-27acc.firebaseapp.com",
+      databaseURL: "https://bizconnect-27acc-default-rtdb.firebaseio.com/",
+      projectId: "bizconnect-27acc",
+      storageBucket: "bizconnect-27acc.appspot.com",
+      messagingSenderId: "5592464482",
+      appId: "1:5592464482:web:8a1f371251a534da57a53b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+    const notifContainer = document.getElementById("notifContainer");
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        alert("Login required.");
+        window.location.href = "login.html";
+        return;
+      }
+
+      const notifRef = ref(db, "notifications/" + user.uid);
+
+      onValue(notifRef, (snapshot) => {
+        const data = snapshot.val();
+        notifContainer.innerHTML = "";
+
+        if (!data) {
+          notifContainer.innerHTML = "<p>No notifications yet.</p>";
+          return;
+        }
+
+        const entries = Object.entries(data).reverse();
+        entries.forEach(([id, n]) => {
+          const div = document.createElement("div");
+          div.classList.add("notif-card");
+          if (n.done) div.classList.add("done");
+          if (n.important) div.classList.add("important");
+
+          const date = n.createdAt ? new Date(n.createdAt).toLocaleString() : "";
+          const msg = n.message || "(No message)";
+          const icon = n.important ? '<i class="fas fa-bell" style="color:#f1c40f"></i>' : '';
+          const sender = n.fromAdmin ? "👨‍💼 Admin" : (n.buyerEmail || "System");
+
+          div.innerHTML = `
+            <h3>${icon} ${n.done ? "✅ " : ""}Notification</h3>
+            <p><b>From:</b> ${sender}</p>
+            <p><b>Message:</b> ${msg}</p>
+            <p><b>Date:</b> ${date}</p>
+            ${!n.done ? `<button onclick="markAsDone('${id}')">Mark as Done</button>` : `<button disabled>Done</button>`}
+            <button class="delete" onclick="deleteNotif('${id}')"><i class="fas fa-trash"></i> Delete</button>
+          `;
+
+          notifContainer.appendChild(div);
+        });
+      });
+    });
+
+    // Mark as done (update)
+    window.markAsDone = async (id) => {
+      const user = auth.currentUser;
+      if (!user) return;
+      const notifRef = ref(db, "notifications/" + user.uid + "/" + id);
+      try {
+        await update(notifRef, { done: true });
+        alert("✅ Notification marked as done!");
+      } catch (e) {
+        console.error("markAsDone error", e);
+        alert("Failed to mark as done.");
+      }
+    };
+
+    // Delete notification
+    window.deleteNotif = async (id) => {
+      const user = auth.currentUser;
+      if (!user) return;
+      if (!confirm("Are you sure you want to delete this notification?")) return;
+      const notifRef = ref(db, "notifications/" + user.uid + "/" + id);
+      try {
+        await remove(notifRef);
+        alert("🗑️ Notification deleted!");
+      } catch (e) {
+        console.error("deleteNotif error", e);
+        alert("Failed to delete notification.");
+      }
+    };
+  </script>
+</body>
+</html>

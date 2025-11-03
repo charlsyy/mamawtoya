@@ -1,0 +1,252 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reports - CMU BizConnect</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+  <style>
+    body { 
+      font-family: 'Poppins', sans-serif; 
+      background: #f5f6fa; 
+      margin: 0; 
+      color: #2c3e50;
+    }
+
+    .header { 
+      background: linear-gradient(90deg, #2c3e50, #34495e);
+      color: white; 
+      padding: 15px 30px; 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+
+    .navbar ul { 
+      list-style: none; 
+      margin: 0; 
+      padding: 0; 
+      display: flex; 
+      gap: 25px; 
+    }
+
+    .navbar a { 
+      color: white; 
+      text-decoration: none; 
+      font-weight: 500; 
+      transition: color 0.2s; 
+    }
+
+    .navbar a:hover { color: #f1c40f; }
+    .navbar a.active { color: #f1c40f; font-weight: bold; }
+
+    .container {
+      max-width: 900px;
+      margin: 40px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .report-section {
+      margin-bottom: 40px;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 25px;
+    }
+
+    .report-section:last-child {
+      border-bottom: none;
+    }
+
+    .report-section h3 {
+      color: #2c3e50;
+      margin-bottom: 15px;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    label {
+      font-weight: 500;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    button {
+      background-color: #27ae60;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background-color: #219150;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <a href="main.html" class="logo"><i class="fas fa-briefcase"></i> CMU BizConnect</a>
+    <nav class="navbar">
+      <ul>
+        <li><a href="main.html">HOME</a></li>
+        <li><a href="buy.html">BUY</a></li>
+        <li><a href="sell.html">SELL</a></li>
+        <li><a href="messages.html">MESSAGES</a></li>
+        <li><a href="notifications.html">NOTIFICATIONS</a></li>
+        <li><a href="reports.html" class="active">REPORTS</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <section class="container">
+    <h2>Reports & Support</h2>
+
+    <!-- 1️⃣ CONTACT ADMIN / SUPPORT -->
+    <div class="report-section">
+      <h3><i class="fas fa-headset"></i> Contact Admin / Support</h3>
+      <p>If you encounter technical problems, bugs, or need general help, message our admin below:</p>
+      <form id="contactAdminForm">
+        <label>Subject</label>
+        <input type="text" id="adminSubject" placeholder="Short description" required>
+
+        <label>Message</label>
+        <textarea id="adminMessage" placeholder="Describe your issue or question..." required></textarea>
+
+        <button type="submit">Send to Admin</button>
+      </form>
+    </div>
+
+    <!-- 2️⃣ REPORT SELLER -->
+    <div class="report-section">
+      <h3><i class="fas fa-user-slash"></i> Report Seller</h3>
+      <p>Report a seller who violates rules (e.g., scam, fake items, offensive behavior).</p>
+      <form id="reportSellerForm">
+        <label>Seller Email</label>
+        <input type="email" id="sellerEmail" placeholder="Seller Name" required>
+
+        <label>Reason</label>
+        <select id="sellerReason" required>
+          <option value="">Select a reason</option>
+          <option value="Scam / Fraudulent Activity">Scam / Fraudulent Activity</option>
+          <option value="Fake Item or Misleading Info">Fake Item or Misleading Info</option>
+          <option value="Offensive Behavior">Offensive Behavior</option>
+          <option value="Other">Other</option>
+        </select>
+
+        <label>Details</label>
+        <textarea id="sellerDetails" placeholder="Provide more details..." required></textarea>
+
+        <button type="submit">Submit Seller Report</button>
+      </form>
+    </div>
+
+    <!-- 3️⃣ REPORT BUYER -->
+    <div class="report-section">
+      <h3><i class="fas fa-user-times"></i> Report Buyer</h3>
+      <p>Report a buyer for inappropriate actions, spam, or not following agreements.</p>
+      <form id="reportBuyerForm">
+        <label>Buyer Email</label>
+        <input type="email" id="buyerEmail" placeholder="Buyers name" required>
+
+        <label>Reason</label>
+        <select id="buyerReason" required>
+          <option value="">Select a reason</option>
+          <option value="No-show / Unresponsive">No-show / Unresponsive</option>
+          <option value="Spam / Harassment">Spam / Harassment</option>
+          <option value="Abusive Language / Behavior">Abusive Language / Behavior</option>
+          <option value="Other">Other</option>
+        </select>
+
+        <label>Details</label>
+        <textarea id="buyerDetails" placeholder="Describe what happened..." required></textarea>
+
+        <button type="submit">Submit Buyer Report</button>
+      </form>
+    </div>
+  </section>
+
+<script>
+  // Initialize EmailJS
+  (function() {
+    emailjs.init("BXKbRosg_IvtGELZq");
+  })();
+
+  // Function to send email
+  function sendEmail(title, messageContent) {
+    emailjs.send("service_g5dx2j7", "template_vnq90fh", {
+      title: title,
+      name: "CMU BizConnect User",
+      message: messageContent
+    })
+    .then(() => {
+      alert("✅ Report sent successfully!");
+    })
+    .catch((err) => {
+      console.error("❌ Email send failed:", err);
+      alert("❌ Failed to send report. Check console for details.");
+    });
+  }
+
+  // Contact Admin / Support
+  document.getElementById("contactAdminForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const subject = document.getElementById("adminSubject").value;
+    const message = document.getElementById("adminMessage").value;
+    sendEmail("Admin Support Message", `Subject: ${subject}\n\nMessage:\n${message}`);
+    e.target.reset();
+  });
+
+  // Report Seller
+  document.getElementById("reportSellerForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const sellerEmail = document.getElementById("sellerEmail").value;
+    const reason = document.getElementById("sellerReason").value;
+    const details = document.getElementById("sellerDetails").value;
+    sendEmail("Seller Report", `Seller: ${sellerEmail}\nReason: ${reason}\n\nDetails:\n${details}`);
+    e.target.reset();
+  });
+
+  // Report Buyer
+  document.getElementById("reportBuyerForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const buyerEmail = document.getElementById("buyerEmail").value;
+    const reason = document.getElementById("buyerReason").value;
+    const details = document.getElementById("buyerDetails").value;
+    sendEmail("Buyer Report", `Buyer: ${buyerEmail}\nReason: ${reason}\n\nDetails:\n${details}`);
+    e.target.reset();
+  });
+</script>
+
+
+</body>
+</html>
